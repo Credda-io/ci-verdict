@@ -81,15 +81,21 @@ can be, and made cautiously where it cannot.
 
 ## Install
 
+**Not on npm yet.** `npm view ci-verdict` returned 404 on 2026-12-06, so
+`npm install ci-verdict` fails today. Installing straight from GitHub does not
+work either: `dist/` is not committed and there is no `prepare` script, so a git
+install arrives with no built files. Build it from a checkout and install that:
+
 ```
-npm install ci-verdict
+git clone https://github.com/Credda-io/ci-verdict.git
+cd ci-verdict
+npm ci
+npm run build
+cd ../your-project
+npm install ../ci-verdict
 ```
 
-> **Not on npm yet — checked 2026-08-30.** `https://registry.npmjs.org/ci-verdict`
-> returns 404, so the command above fails today. Until `0.1.0` is published, use
-> it from a checkout of this repository. This is the only claim in this README
-> that is about the future; everything below is about the code in this repo, and
-> the test counts are real (`npm test`).
+Everything below this section is about the code in this repository.
 
 ## Use it
 
