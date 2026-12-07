@@ -5,6 +5,12 @@
 
 **Is this red CI run our bug, or was it the runner?**
 
+- **Status:** Live. Public source. Not published to npm yet (`npm view ci-verdict` returned 404 on 2026-12-06). Default branch `main`.
+- **How to run:** a library: see [Use it](#use-it), or `npm run example`.
+- **How to test:** `npm ci`, then `npm run check` (typecheck, tests, build and the README count check). See [Development](#development).
+- **Owner:** Engineering: Martin Muskov
+- **Links:** [Confluence home](https://credda.atlassian.net/wiki/spaces/credda/overview), [Jira Engineering board](https://credda.atlassian.net/jira/software/projects/EN/boards)
+
 Every engineer with CI has that question and nobody ships a careful answer. A
 red GitHub Actions run is not evidence that the code is broken. It is equally
 likely to be a runner reclaimed mid-job, an npm registry that returned 503, a
@@ -46,10 +52,11 @@ can be enforced by the type system instead of by a comment.
 ### What it has to do with Credda
 
 This is the failing-CI classifier from [Credda](https://credda.io), extracted
-and published on its own. Credda takes a bug report or security vulnerability a
-customer has labelled, reproduces the failure, diagnoses the cause, writes the
-patch, proves it with a test that fails before and passes after, and hands back
-a diff. It runs in your own CI. Whether that diff becomes a
+and published on its own. Credda is Cybersecurity and Quality Assurance for the
+Agentic Era. Given a bug report or security vulnerability a customer has
+labelled, it reproduces the failure and diagnoses the cause. Writing the patch,
+proving it with a test that fails before and passes after, and handing back a
+diff is the goal; it is not measured yet on real code. It runs in your own CI. Whether that diff becomes a
 pull request depends on which mechanism delivered it, and the two answer
 differently: the **GitHub App** path opens one with no flag and no switch, for a
 run that reaches `READY_FOR_REVIEW` with a proven verdict; the **GitHub Action**
@@ -74,15 +81,21 @@ can be, and made cautiously where it cannot.
 
 ## Install
 
+**Not on npm yet.** `npm view ci-verdict` returned 404 on 2026-12-06, so
+`npm install ci-verdict` fails today. Installing straight from GitHub does not
+work either: `dist/` is not committed and there is no `prepare` script, so a git
+install arrives with no built files. Build it from a checkout and install that:
+
 ```
-npm install ci-verdict
+git clone https://github.com/Credda-io/ci-verdict.git
+cd ci-verdict
+npm ci
+npm run build
+cd ../your-project
+npm install ../ci-verdict
 ```
 
-> **Not on npm yet — checked 2026-08-30.** `https://registry.npmjs.org/ci-verdict`
-> returns 404, so the command above fails today. Until `0.1.0` is published, use
-> it from a checkout of this repository. This is the only claim in this README
-> that is about the future; everything below is about the code in this repo, and
-> the test counts are real (`npm test`).
+Everything below this section is about the code in this repository.
 
 ## Use it
 
