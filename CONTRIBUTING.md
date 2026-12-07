@@ -1,6 +1,7 @@
 # Contributing
 
-Issues and pull requests are welcome. This is a small package with a specific
+Issues and pull requests are welcome. `ci-verdict` is the failing-CI classifier
+from Achilles, published on its own. It is a small package with a specific
 shape, so it is worth knowing the shape before you spend an afternoon on it.
 
 ## Run it
@@ -68,7 +69,7 @@ runner smaller than the job needs, and this package cannot tell which.
 
 Comments explain *why*, not *what*. Where a decision could reasonably have gone
 the other way, the code says which way it went and what the alternative would
-have cost. That is the house style across Credda's repositories and it is the
+have cost. That is the house style across Achilles's repositories and it is the
 main thing reviewers will ask you for.
 
 ## Licence
