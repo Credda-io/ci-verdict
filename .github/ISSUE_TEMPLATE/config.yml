@@ -4,5 +4,5 @@ contact_links:
     url: https://github.com/achilleshq/ci-verdict/security/advisories/new
     about: Do not open a public issue for something exploitable. See SECURITY.md.
   - name: What Achilles is
-    url: https://credda.io
+    url: https://achilleshq.ai
     about: This package is the failing-CI classifier from Achilles, published on its own. Achilles is pre-release.

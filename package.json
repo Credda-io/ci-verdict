@@ -11,7 +11,7 @@
   "bugs": {
     "url": "https://github.com/achilleshq/ci-verdict/issues"
   },
-  "author": "Credda (https://credda.io)",
+  "author": "Credda, Inc. (https://achilleshq.ai)",
   "type": "module",
   "sideEffects": false,
   "engines": {
