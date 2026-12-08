@@ -1,7 +1,7 @@
 blank_issues_enabled: true
 contact_links:
   - name: Report a vulnerability privately
-    url: https://github.com/Credda-io/ci-verdict/security/advisories/new
+    url: https://github.com/achilleshq/ci-verdict/security/advisories/new
     about: Do not open a public issue for something exploitable. See SECURITY.md.
   - name: What Achilles is
     url: https://credda.io

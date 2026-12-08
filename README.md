@@ -26,7 +26,7 @@ whether the run says anything about the code. This library makes that one
 decision and nothing else: it reads GitHub's own run data, returns a verdict,
 names the reason code, and says which layer of evidence decided. Its
 neighbour, `resolvePackageManager`, answers the next question: how to install
-the repository at all. Links to the `Credda-io` GitHub organisation keep that
+the repository at all. Links to the `achilleshq` GitHub organisation keep that
 name for now.
 
 ## Quick start
@@ -123,7 +123,7 @@ work either: `dist/` is not committed and there is no `prepare` script, so a git
 install arrives with no built files. Build it from a checkout and install that:
 
 ```
-git clone https://github.com/Credda-io/ci-verdict.git
+git clone https://github.com/achilleshq/ci-verdict.git
 cd ci-verdict
 npm ci
 npm run build
@@ -574,7 +574,7 @@ has to clear before it is added.
 
 Report vulnerabilities privately, as [SECURITY.md](SECURITY.md) describes. The
 org-wide policy is
-[`Credda-io/.github/SECURITY.md`](https://github.com/Credda-io/.github/blob/main/SECURITY.md).
+[`achilleshq/.github/SECURITY.md`](https://github.com/achilleshq/.github/blob/main/SECURITY.md).
 Everything this package reads came off an attacker-influenced payload, and it
 is written that way on purpose.
 
