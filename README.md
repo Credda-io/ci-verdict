@@ -1,15 +1,76 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/achilles-wordmark-white.svg">
+  <img alt="Achilles" src="assets/achilles-wordmark-black.svg" height="28">
+</picture>
+
 # ci-verdict
 
 [![Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-informational)](LICENSE)
 [![zero dependencies](https://img.shields.io/badge/dependencies-none-informational)](test/package.test.ts)
 
-**Is this red CI run our bug, or was it the runner?**
+A zero-dependency TypeScript library that decides whether a red CI run is a
+defect in the code or a failure of the CI that ran it.
 
-- **Status:** Live. Public source. Not published to npm yet (`npm view ci-verdict` returned 404 on 2026-12-06). Default branch `main`.
-- **How to run:** a library: see [Use it](#use-it), or `npm run example`.
-- **How to test:** `npm ci`, then `npm run check` (typecheck, tests, build and the README count check). See [Development](#development).
+**Status:** Pre-release. Public source. Not published to npm yet (`npm view ci-verdict` returned 404 on 2026-12-06). Default branch `main`.
+
 - **Owner:** Engineering: Martin Muskov
 - **Links:** [Confluence home](https://credda.atlassian.net/wiki/spaces/credda/overview), [Jira Engineering board](https://credda.atlassian.net/jira/software/projects/EN/boards)
+
+## What this repository is
+
+`ci-verdict` is the failing-CI classifier from [Achilles](https://credda.io),
+extracted and published on its own. Achilles is Code Security and Quality for
+the Agentic Era. It is pre-release and is being built with early teams.
+Before anything in that system spends effort on a red run, it has to decide
+whether the run says anything about the code. This library makes that one
+decision and nothing else: it reads GitHub's own run data, returns a verdict,
+names the reason code, and says which layer of evidence decided. Its
+neighbour, `resolvePackageManager`, answers the next question: how to install
+the repository at all. Links to the `Credda-io` GitHub organisation keep that
+name for now.
+
+## Quick start
+
+For a contributor, from a checkout:
+
+```
+npm ci
+npm run check       # typecheck, tests, build, then the README count check
+npm run example     # build, then run the four worked runs
+```
+
+The individual steps:
+
+```
+npm run typecheck    # tsc, strict, noUncheckedIndexedAccess
+npm test             # vitest; the count is in the summary below, not here twice
+npm run build        # tsc → dist/, ESM + .d.ts
+npm run check:readme # the two test counts below, against the tests collected
+```
+
+`tsconfig.build.json` compiles `src` with `"types": []` and `"lib": ["ES2022"]`.
+Nothing ambient, no host API. That is the mechanical version of the
+zero-dependency claim, alongside the audit in `test/package.test.ts` that reads
+every source file and fails on any specifier that is not a relative path inside
+`src/`.
+
+## Layout
+
+| Path | What it holds |
+| --- | --- |
+| `src/index.ts` | The public entry point. Re-exports everything below. |
+| `src/verdict.ts` | `ciVerdict()`: runs the layers in order and returns the first rejection. |
+| `src/attribution.ts` | The classifier: layer 1 (GitHub's documented enums, with citations) and layer 2 (step-name and log heuristics). |
+| `src/payload.ts` | Total adapters from GitHub's JSON to the plain records the classifier reads. |
+| `src/toolchain.ts` | `resolvePackageManager()` and `relaxedInstall()`. |
+| `test/` | The vitest suite, including the checks that pin this README to the code. |
+| `examples/` | The four worked runs (`cases.mjs`) and the script that runs them against `dist/`. |
+| `scripts/check-readme-counts.mjs` | Compares the test counts published below with the tests vitest collects. |
+| `assets/` | The Achilles wordmark used at the top of this file. |
+
+## The question it answers
+
+**Is this red CI run our bug, or was it the runner?**
 
 Every engineer with CI has that question and nobody ships a careful answer. A
 red GitHub Actions run is not evidence that the code is broken. It is equally
@@ -17,13 +78,13 @@ likely to be a runner reclaimed mid-job, an npm registry that returned 503, a
 checkout that could not reach github.com, an expired cloud credential, or a job
 somebody cancelled by pressing the button.
 
-Anything that reacts to a red run — a bot that files an issue, a dashboard that
-counts flakiness, an on-call rota, an agent that opens an investigation — has to
-answer that question first. Most of them guess. This library answers it, says
+Anything that reacts to a red run has to answer that question first: a bot that
+files an issue, a dashboard that counts flakiness, an on-call rota, an agent
+that opens an investigation. Most of them guess. This library answers it, says
 which layer of evidence decided, and is careful about the difference between
 "this is not a defect" and "I have no opinion".
 
-- **Zero runtime dependencies.** Not "few". None. No Node builtins either — the
+- **Zero runtime dependencies.** Not "few". None. No Node builtins either: the
   source imports nothing but itself, so it runs unchanged on Node, Deno, Bun, a
   browser, and an edge worker. There is a [test](test/package.test.ts) that
   fails if that stops being true.
@@ -33,10 +94,7 @@ which layer of evidence decided, and is careful about the difference between
 - **Never measured against real runs.** The tests say it reads GitHub's enums
   correctly; nobody has scored its two heuristics, or its default, against a
   labelled set of real red runs, because none exists. [What that would
-  take](#has-any-of-this-been-measured-no--and-here-is-what-it-would-take).
-
-Apache-2.0. Contributions: [CONTRIBUTING.md](CONTRIBUTING.md). Vulnerabilities:
-[SECURITY.md](SECURITY.md), privately.
+  take](#has-any-of-this-been-measured-no-here-is-what-it-would-take).
 
 ### Why it is a package of its own
 
@@ -49,35 +107,13 @@ the enum handling can be audited against GitHub's own documentation, and the
 asymmetry that makes it trustworthy -- a heuristic may reject, never approve --
 can be enforced by the type system instead of by a comment.
 
-### What it has to do with Credda
+### Why the Achilles engine needs it first
 
-This is the failing-CI classifier from [Credda](https://credda.io), extracted
-and published on its own. Credda is Cybersecurity and Quality Assurance for the
-Agentic Era. Given a bug report or security vulnerability a customer has
-labelled, it reproduces the failure and diagnoses the cause. Writing the patch,
-proving it with a test that fails before and passes after, and handing back a
-diff is the goal; it is not measured yet on real code. It runs in your own CI. Whether that diff becomes a
-pull request depends on which mechanism delivered it, and the two answer
-differently: the **GitHub App** path opens one with no flag and no switch, for a
-run that reaches `READY_FOR_REVIEW` with a proven verdict; the **GitHub Action**
-opens none unless you set its `open-pull-request` input, which defaults to
-`false`, **and** add `contents: write` and `pull-requests: write` to your own
-workflow's `permissions:` block, which a default install does not grant. Turning
-the input on without both scopes fails at that step rather than opening
-anything. This sentence continued, until 2026-09-20, "and that input is
-declared on no version a caller can reach: it is absent from `action.yml` at
-the `v1` tag and on the action's default branch alike". That was true when
-written; the tag moved on 2026-09-04 and `git show v1:action.yml` now declares
-`open-pull-request` with `default: 'false'`, so it is reachable at `@v1` and on
-the default branch alike. How often a
-run reaches a proven fix at all has not been measured. It proposes and never
-merges.
-
-Everything in that sentence rests on a red run meaning something. An agent that
-investigates an npm registry outage as though it were a defect wastes a sandbox
-and files a confident, wrong claim about somebody's repository -- which is why
-this decision is made first, made from GitHub's own documented enums where it
-can be, and made cautiously where it cannot.
+Everything the engine does after a red run rests on that run meaning
+something. An agent that investigates an npm registry outage as though it were
+a defect wastes a sandbox and files a confident, wrong claim about somebody's
+repository. That is why this decision is made first, made from GitHub's own
+documented enums where it can be, and made cautiously where it cannot.
 
 ## Install
 
@@ -104,7 +140,7 @@ import { ciVerdict } from 'ci-verdict';
 
 // `workflowRun` is a parsed `workflow_run` webhook delivery, or anything with
 // the same `{ action, repository, workflow_run }` shape. `jobs` and `log` are
-// optional — see "How much evidence to give it" below.
+// optional; see "How much evidence to give it" below.
 const verdict = ciVerdict({
   workflowRun: delivery,
   jobs: await jobsForRun(delivery.workflow_run.id), // optional
@@ -114,7 +150,7 @@ const verdict = ciVerdict({
 if (verdict.attributable) {
   fileTheIssue();
 } else {
-  console.log(`ignoring this red run: ${verdict.reason} — ${verdict.explanation}`);
+  console.log(`ignoring this red run (${verdict.reason}): ${verdict.explanation}`);
 }
 ```
 
@@ -136,9 +172,9 @@ type CiAttribution =
 `layer` says which of the two layers below decided, so a caller who wants to
 act only on the certain half can write `verdict.layer === 'documented'` instead
 of hardcoding a list of reason codes that goes stale the next time one is
-added. `evidence` is the one thing that decided it — the conclusion, the
-triggering event, the branch, the failing job or step name, the log line a
-pattern matched — and null when the reason is the *absence* of a field, since
+added. `evidence` is the one thing that decided it: the conclusion, the
+triggering event, the branch, the failing job or step name, or the log line a
+pattern matched. It is null when the reason is the *absence* of a field, since
 then there is nothing to show. See "Evidence is payload text" before you log
 it.
 
@@ -233,7 +269,7 @@ checked by tsc, not left to a convention someone can forget. `CiRejection` is
 exported if you want to hold a rejection in your own code.
 
 The reason is a cost argument. A heuristic that fires wrongly costs one red run
-ignored — annoying, recoverable, and visible if you count reason codes. A
+ignored: annoying, recoverable, and visible if you count reason codes. A
 heuristic *trusted to accept* would cost a confident, wrong claim that your
 repository is at fault. Those are not the same size of mistake, so they do not
 get the same amount of trust.
@@ -250,7 +286,7 @@ through. There is a test that pins that behaviour.
 the opposite: it is the branch name, the step name or the log line, and every
 one of those was written by whoever opened the pull request or by whatever the
 job printed. It is handed back because a rejection you cannot explain to the
-person who filed it is a rejection you cannot argue with — the reason code says
+person who filed it is a rejection you cannot argue with. The reason code says
 `FAILING_STEP_IS_INFRASTRUCTURE`, and the only thing that settles whether that
 was right is knowing the step was called `Install dependencies`.
 
@@ -263,7 +299,7 @@ become a megabyte in your database.
 What is not done to it: it is not escaped for HTML, for a shell, or for SQL,
 and it is not validated to be anything. **Display it; do not parse it, and
 escape it wherever you put it.** If you would rather not hold attacker-written
-text at all, ignore the field — everything else in the verdict is this
+text at all, ignore the field; everything else in the verdict is this
 library's own vocabulary.
 
 ## The known limitation, stated plainly
@@ -273,12 +309,12 @@ library's own vocabulary.
 Layer 1 removes the large documented categories. Layer 2 removes the
 infrastructure failures whose wording it recognises. Whatever is left is
 returned as the repository's own. So an infrastructure failure that nothing here
-matches — a new pnpm error string, an internal artifact proxy with its own
-vocabulary, a corporate mirror that fails in a way nobody has seen — comes back
-`{ attributable: true }`.
+matches comes back `{ attributable: true }`: a new pnpm error string, an
+internal artifact proxy with its own vocabulary, a corporate mirror that fails
+in a way nobody has seen.
 
-That is a real cost and it is the right default anyway. The alternative —
-refusing everything not positively recognised as a defect — requires a heuristic
+That is a real cost and it is the right default anyway. The alternative,
+refusing everything not positively recognised as a defect, requires a heuristic
 that can *approve*, and that is the one thing this design forbids. A pattern
 list good enough to be an allowlist does not exist, and pretending otherwise
 would make every verdict as weak as the weakest guess in it.
@@ -290,7 +326,7 @@ past both layers arrives with none of those, so a downstream requirement for one
 catches it without anybody writing another regex. That gate is your policy and
 is deliberately not in this library.
 
-## Has any of this been measured? No — and here is what it would take.
+## Has any of this been measured? No. Here is what it would take.
 
 Nothing in this repository has ever spoken to GitHub. Every payload in
 `test/` and in `examples/` was hand-written from the field lists GitHub
@@ -303,8 +339,8 @@ until somebody changes it by measuring.
 **Most of the surface could not be measured anyway, and that is fine.** 14 of
 the 16 reason codes are layer 1: they read back an enum GitHub documents.
 `RUN_CANCELLED` fires when `conclusion` is `cancelled`. There is no ground truth
-to compare that against that is not the same field read a second time —
-labelling it would be circular. What layer 1 can be wrong about is *reading*,
+to compare that against that is not the same field read a second time.
+Labelling it would be circular. What layer 1 can be wrong about is *reading*,
 and reading is what `test/attribution.test.ts` checks.
 
 Three claims are genuinely falsifiable, and each needs different evidence:
@@ -318,7 +354,7 @@ Three claims are genuinely falsifiable, and each needs different evidence:
    the default is spending.
 3. **Whether the layer-1 policy exclusions cost anything.**
    `TRIGGER_IS_NOT_A_MAINLINE_RUN` and `NOT_THE_DEFAULT_BRANCH` are choices, not
-   errors — they discard real defects on purpose. Measuring them means asking
+   errors: they discard real defects on purpose. Measuring them means asking
    whether the discarded ones were worth reporting, which is a product question
    with no ground truth at all.
 
@@ -350,14 +386,14 @@ Three claims are genuinely falsifiable, and each needs different evidence:
 asking a model to read the log measures the model. Labelling them by having a
 person read the log for words like "ECONNRESET" measures this library's keyword
 list against itself and will score near perfect while proving nothing. A
-measurement is only worth having when it can come back unflattering — which is
+measurement is only worth having when it can come back unflattering. That is
 exactly what happened to `repro-check`, the sibling library, the first time it
 was scored.
 
 **What a deployment can do today.** Count the reason codes, as [Reason
 codes](#reason-codes) describes. That distribution is a smoke test on your
-pipeline — nine hundred `INFRASTRUCTURE_IN_LOG` in a thousand means your CI is
-broken — and it is not a measurement of this library, because nothing in it
+pipeline (nine hundred `INFRASTRUCTURE_IN_LOG` in a thousand means your CI is
+broken). It is not a measurement of this library, because nothing in it
 knows whether any single verdict was right. Do not report it as one.
 
 ## Reason codes
@@ -371,14 +407,14 @@ no defect to find. The full list is exported as `CI_NOT_A_DEFECT_REASONS`.
 
 | Code | Meaning |
 | --- | --- |
-| `RUN_NOT_COMPLETED` | The webhook `action` is not `completed`, or `status` is explicitly something other than `completed`. There is no outcome to attribute yet. A *missing* `status` is tolerated — some serializations omit it. |
+| `RUN_NOT_COMPLETED` | The webhook `action` is not `completed`, or `status` is explicitly something other than `completed`. There is no outcome to attribute yet. A *missing* `status` is tolerated; some serializations omit it. |
 | `RUN_DID_NOT_FAIL` | `conclusion` is not `failure`. Covers `success`, `neutral`, `skipped`, `null`, **and any value GitHub publishes after this was written**. |
 | `RUN_CANCELLED` | `conclusion` is `cancelled`. A person or a policy stopped it; it says nothing about the code. |
 | `RUN_TIMED_OUT` | `conclusion` is `timed_out`. A fact about the runner budget, not a specific reproducible failure. |
 | `RUN_NEEDS_ACTION` | `conclusion` is `action_required`. Waiting on a human approval or an integration. |
 | `RUN_STALE` | `conclusion` is `stale`. Superseded before it could produce a verdict, so the result describes nothing. |
 | `TRIGGER_IS_NOT_A_MAINLINE_RUN` | `event` is not `push`, `schedule` or `workflow_dispatch`. `pull_request` is the loud omission: a red PR build is the normal state of somebody's afternoon and is already in front of its author. |
-| `DEFAULT_BRANCH_NOT_STATED` | The payload carried no `repository.default_branch`. Fails closed — guessing `main` is wrong for every repository that never renamed `master`. |
+| `DEFAULT_BRANCH_NOT_STATED` | The payload carried no `repository.default_branch`. Fails closed: guessing `main` is wrong for every repository that never renamed `master`. |
 | `NOT_THE_DEFAULT_BRANCH` | `head_branch` is not the default branch. A red topic branch is expected work in progress. |
 | `RUN_PAYLOAD_INCOMPLETE` | No `repository.full_name` or no `workflow_run.path`. Nothing to key a report on. |
 
@@ -389,7 +425,7 @@ Emitted only when you pass `jobs`.
 | Code | Meaning |
 | --- | --- |
 | `NO_JOB_FAILED` | No job concluded `failure`. The run reports red without a job that broke. |
-| `JOB_CANCELLED` | The only non-green jobs were `cancelled` — usually a sibling failing first, or a person stopping the run. |
+| `JOB_CANCELLED` | The only non-green jobs were `cancelled`, usually a sibling failing first, or a person stopping the run. |
 | `JOB_TIMED_OUT` | A job hit its time limit rather than failing on the merits. Preferred over `JOB_CANCELLED` when both appear, because a cancelled sibling is normally a consequence of the one that timed out. |
 | `JOB_NEEDS_ACTION` | A job is waiting on a human approval or an integration. |
 
@@ -416,7 +452,7 @@ different one**. It can still say no; it just has fewer ways to.
 | ...plus the failing job's log | + layer 2 log | Catches registry, DNS, runner and credential failures that the step name did not reveal. |
 
 `ciVerdict()` runs them in that order and returns the **first** rejection, so
-the reason you record is the most specific true one — a cancelled pull request
+the reason you record is the most specific true one: a cancelled pull request
 build is reported as `RUN_CANCELLED`, not as off-mainline, because cancelled is
 the fact that decides it.
 
@@ -478,7 +514,7 @@ your database rows. There is a test for that.
 ## Also here: `resolvePackageManager`
 
 The neighbouring question. Having decided a red run is worth looking at, the
-next thing anyone needs is a way to actually build the repository — and sending
+next thing anyone needs is a way to actually build the repository. Sending
 a pnpm, yarn or bun repository to `npm install` resolves a different dependency
 tree than the author's, so every failure that follows is unattributable too.
 
@@ -496,11 +532,11 @@ const resolved = resolvePackageManager({
 ```
 
 Pure, like the rest: it reads a record of root facts and returns argv arrays. It
-does not touch a filesystem or spawn anything — gathering the inputs is yours.
+does not touch a filesystem or spawn anything; gathering the inputs is yours.
 
 - Handles `npm`, `pnpm`, `yarn` (classic), `yarn-berry` and `bun`.
 - `evidence` says what decided it: `packageManager` (a pin, the most
-  authoritative — it names an exact version, which a lockfile cannot),
+  authoritative: it names an exact version, which a lockfile cannot),
   `lockfile`, or `default`. `default` is spelled out rather than hidden because
   it is the one answer resting on nothing: npm is the right guess for a
   `package.json` with no lockfile and no pin, but it stays a guess and you can
@@ -518,7 +554,7 @@ does not touch a filesystem or spawn anything — gathering the inputs is yours.
   a repository that never needed it.
 
 `relaxedInstall(command)` rewrites one of those strict installs into one that
-tolerates lockfile drift — `npm ci` → `npm install`, `pnpm install
+tolerates lockfile drift: `npm ci` → `npm install`, `pnpm install
 --frozen-lockfile` → `pnpm install --no-frozen-lockfile` (pnpm needs the
 *negation*, because `CI=true` makes frozen the default). Fire it **only after a
 real non-zero exit** from the strict install: a timeout is a slow network or a
@@ -527,30 +563,23 @@ with nothing to relax, which is what stops it firing twice on one failure, and
 `null` for a command it does not understand rather than inventing a fallback for
 somebody else's build.
 
-## Development
-
-```
-npm install
-npm run typecheck   # tsc, strict, noUncheckedIndexedAccess
-npm test            # vitest; the count is in the summary above, not here twice
-npm run build       # tsc → dist/, ESM + .d.ts
-npm run check:readme # the two test counts above, against the tests collected
-npm run check       # all four
-npm run example     # build, then run the four worked runs
-```
-
-`tsconfig.build.json` compiles `src` with `"types": []` and `"lib": ["ES2022"]`.
-Nothing ambient, no host API — which is the mechanical version of the
-zero-dependency claim, alongside the audit in `test/package.test.ts` that reads
-every source file and fails on any specifier that is not a relative path inside
-`src/`.
-
 ## Contributing
 
-[CONTRIBUTING.md](CONTRIBUTING.md) has the four rules that are not negotiable --
+[CONTRIBUTING.md](CONTRIBUTING.md) has the four rules that are not negotiable:
 the zero-import constraint, the reject-only asymmetry, totality, and citing
-GitHub's documentation for every enum -- and what a new layer-2 pattern has to
-clear before it is added.
+GitHub's documentation for every enum. It also says what a new layer-2 pattern
+has to clear before it is added.
 
-Security: [SECURITY.md](SECURITY.md). Everything this package reads came off an
-attacker-influenced payload, and it is written that way on purpose.
+## Security
+
+Report vulnerabilities privately, as [SECURITY.md](SECURITY.md) describes. The
+org-wide policy is
+[`Credda-io/.github/SECURITY.md`](https://github.com/Credda-io/.github/blob/main/SECURITY.md).
+Everything this package reads came off an attacker-influenced payload, and it
+is written that way on purpose.
+
+## Licence
+
+Apache-2.0. See [LICENSE](LICENSE). Copyright 2026 Credda, Inc.
+
+**Trademarks.** The code is licensed under Apache-2.0. The Achilles name and logo are trademarks of Credda, Inc. and are not covered by that licence (Apache-2.0, section 6). Forks and derived works must not use them.
